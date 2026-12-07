@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nation Builder School</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
+header{background:#12356a;color:white;padding:22px}
+header h2{margin:0 0 7px}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:white}
+button{border:0;padding:11px 15px;border-radius:8px;background:#1769aa;color:white;cursor:pointer}
+main{padding:16px;max-width:850px;margin:auto}
+.card{background:white;padding:17px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#e0efff;padding:15px;border-radius:10px}
+input,select{width:100%;padding:12px;margin:7px 0 13px;border:1px solid #cbd5e1;border-radius:7px}
+label{font-weight:bold}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
+.tablewrap{overflow-x:auto}
+.danger{background:#c0392b}
+.green{background:#16834a}
+section{display:none}
+section.active{display:block}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🏫 Nation Builder School</h2>
+<p>School Management System</p>
+</header>
+
+<nav>
+<button onclick="show('home')">Dashboard</button>
+<button onclick="show('students')">Students</button>
+<button onclick="show('fees')">Fees</button>
+<button onclick="show('attendance')">Attendance</button>
+</nav>
+
+<main>
+
+<section id="home" class="active">
+<h2>Dashboard</h2>
+<div class="stats">
+<div class="stat">Total Students<h2 id="total">0</h2></div>
+<div class="stat">Fees Collected<h2 id="collected">Rs 0</h2></div>
+</div>
+<div class="card">
+<h3>Welcome to Nation Builder School</h3>
+<p>Manage student records, fees and attendance.</p>
+</div>
+</section>
+
+<section id="students">
+<h2>Student Management</h2>
+<div class="card">
+<h3>Add New Student</h3>
+<label>Student Name</label>
+<input id="name" placeholder="Enter student name">
+<label>Father Name</label>
+<input id="father" placeholder="Enter father name">
+<label>Class</label>
+<select id="className">
+<option>Nursery</option>
+<option>Prep</option>
+<option>Class 1</option>
+<option>Class 2</option>
+<option>Class 3</option>
+<option>Class 4</option>
+<option>Class 5</option>
+<option>Class 6</option>
+<option>Class 7</option>
+<option>Class 8</option>
+<option>Class 9</option>
+<option>Class 10</option>
+</select>
+<label>Monthly Fee (PKR)</label>
+<input id="fee" type="number" placeholder="Enter fee">
+<button onclick="addStudent()">Save Student</button>
+</div>
+<div class="card">
+<h3>Student Records</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Name</th><th>Class</th><th>Fee</th><th>Action</th></tr></thead>
+<tbody id="studentList"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="fees">
+<h2>Fee Management</h2>
+<div class="card">
+<label>Select Student</label>
+<select id="feeStudent"></select>
+<label>Payment Amount (PKR)</label>
+<input id="amount" type="number" placeholder="Enter amount">
+<button onclick="payFee()">Record Payment</button>
+<h3>Payment History</h3>
+<div id="payments"></div>
+</div>
+</section>
+
+<section id="attendance">
+<h2>Attendance Management</h2>
+<div class="card">
+<label>Select Student</label>
+<select id="attendanceStudent"></select>
+<button class="green" onclick="markAttendance('Present')">Present</button>
+<button class="danger" onclick="markAttendance('Absent')">Absent</button>
+<h3>Attendance Records</h3>
+<div id="attendanceList"></div>
+</div>
+</section>
+
+</main>
+
+<script>
+let students=JSON.parse(localStorage.getItem('nbs_students')||'[]');
+let payments=JSON.parse(localStorage.getItem('nbs_payments')||'[]');
+let attendance=JSON.parse(localStorage.getItem('nbs_attendance')||'[]');
+
+function save(){
+localStorage.setItem('nbs_students',JSON.stringify(students));
+localStorage.setItem('nbs_payments',JSON.stringify(payments));
+localStorage.setItem('nbs_attendance',JSON.stringify(attendance));
+render();
+}
+
+function show(id){
+document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+render();
+}
+
+function addStudent(){
+let name=document.getElementById('name').value.trim();
+let father=document.getElementById('father').value.trim();
+let cls=document.getElementById('className').value;
+let fee=Number(document.getElementById('fee').value);
+if(!name||!father||!fee||fee<0){
+alert('Please enter valid student details and fee.');
+return;
+}
+students.push({id:Date.now(),name,father,cls,fee});
+save();
+document.getElementById('name').value='';
+document.getElementById('father').value='';
+document.getElementById('fee').value='';
+alert('Student saved successfully!');
+}
+
+function payFee(){
+let id=Number(document.getElementById('feeStudent').value);
+let amount=Number(document.getElementById('amount').value);
+if(!id||!amount||amount<=0){alert('Enter a student and valid amount.');return;}
+payments.push({id,amount,date:new Date().toLocaleDateString()});
+save();
+document.getElementById('amount').value='';
+alert('Payment recorded!');
+}
+
+function markAttendance(status){
+let id=Number(document.getElementById('attendanceStudent').value);
+if(!id){alert('Please select a student.');return;}
+let today=new Date().toLocaleDateString();
+let old=attendance.find(a=>a.id===id&&a.date===today);
+if(old){old.status=status;}
+else{attendance.push({id,status,date:today});}
+save();
+alert('Attendance saved!');
+}
+
+function render(){
+document.getElementById('total').textContent=students.length;
+let collected=payments.reduce((sum,p)=>sum+p.amount,0);
+document.getElementById('collected').textContent='Rs '+collected;
+
+document.getElementById('studentList').innerHTML=students.map(s=>
+`<tr><td>${escapeHTML(s.name)}</td><td>${escapeHTML(s.cls)}</td><td>Rs ${s.fee}</td><td><button class="danger" onclick="removeStudent(${s.id})">Delete</button></td></tr>`
+).join('');
+
+['feeStudent','attendanceStudent'].forEach(id=>{
+let el=document.getElementById(id);
+let previous=el.value;
+el.innerHTML='<option value="">Select Student</option>'+students.map(s=>
+`<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('');
+if(students.some(s=>String(s.id)===previous))el.value=previous;
+});
+
+document.getElementById('payments').innerHTML=payments.map(p=>{
+let s=students.find(x=>x.id===p.id);
+return `<p>${s?escapeHTML(s.name):'Deleted student'} — Rs ${p.amount} — ${p.date}</p>`;
+}).join('')||'No payments yet';
+
+document.getElementById('attendanceList').innerHTML=attendance.map(a=>{
+let s=students.find(x=>x.id===a.id);
+return `<p>${s?escapeHTML(s.name):'Deleted student'} — ${a.status} — ${a.date}</p>`;
+}).join('')||'No attendance yet';
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function removeStudent(id){
+if(confirm('Delete this student?')){
+students=students.filter(s=>s.id!==id);
+save();
+}
+}
+
+render();
+</script>
+</body>
+  </html>
+                                                       
